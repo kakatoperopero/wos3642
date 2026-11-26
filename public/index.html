@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2d">
+  <title>3642 移民管理</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">3642</span><div><strong>移民管理</strong><small>WHITEOUT SURVIVAL</small></div></div>
+    <div class="server-pill"><span class="online-dot"></span> 3642 サーバー</div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div><p class="eyebrow">IMMIGRATION CONTROL</p><h1>移民フェーズを見える化</h1><p class="lead">招待枠、候補者、移民同盟の箱をまとめて管理します</p></div>
+      <button id="add-period" class="button button-primary">＋ 移民フェーズを追加</button>
+    </section>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section id="empty-state" class="empty-card" hidden>
+      <div class="empty-icon">＋</div><h2>移民フェーズがまだありません</h2><p>対象月と、そのフェーズで使える総枠・特別招待枠・通常招待枠を登録してください</p><button class="button button-primary" data-action="add-period">最初のフェーズを登録</button>
+    </section>
+    <div id="workspace" hidden>
+      <section class="period-bar panel">
+        <div><label for="period-select">管理する移民フェーズ</label><select id="period-select"></select></div>
+        <div class="period-meta" id="period-notes"></div>
+        <button id="add-candidate" class="button button-primary">＋ 候補者を登録</button>
+      </section>
+      <section class="metrics" id="metrics"></section>
+      <nav class="tabs" aria-label="管理メニュー">
+        <button class="tab active" data-tab="candidates">候補者一覧</button>
+        <button class="tab" data-tab="boxes">移民同盟（箱）</button>
+        <button class="tab" data-tab="periods">フェーズ一覧</button>
+      </nav>
+      <section id="view-candidates" class="panel view"></section>
+      <section id="view-boxes" class="panel view" hidden></section>
+      <section id="view-periods" class="panel view" hidden></section>
+    </div>
+    <footer class="footnote">管理画面に表示する名前はゲーム内名を使用します。実データを登録する前にCloudflare Accessの保護を設定してください。</footer>
+  </main>
+
+  <dialog id="period-dialog" class="dialog">
+    <form id="period-form" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">MIGRATION PHASE</p><h2 id="period-dialog-title">移民フェーズを追加</h2></div><button class="icon-button" type="button" data-close aria-label="閉じる">×</button></div>
+      <input name="id" type="hidden">
+      <label>対象月<input name="period_month" type="month" required></label>
+      <div class="form-grid"><label>総枠<input name="total_quota" type="number" min="0" value="0" required></label><label>特別招待枠<input name="special_quota" type="number" min="0" value="0" required></label><label>通常招待枠<input name="normal_quota" type="number" min="0" value="0" required></label></div>
+      <label>メモ<textarea name="notes" rows="3" placeholder="フェーズ日程・運用メモなど"></textarea></label>
+      <div class="dialog-actions"><button class="button button-quiet" type="button" data-close>キャンセル</button><button class="button button-primary" type="submit">保存する</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="box-dialog" class="dialog">
+    <form id="box-form" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">ALLIANCE BOX</p><h2>移民同盟（箱）を追加</h2></div><button class="icon-button" type="button" data-close aria-label="閉じる">×</button></div>
+      <label>同盟名<input name="name" maxlength="100" required placeholder="例：SKG移民箱"></label>
+      <div class="form-grid form-grid-two"><label>略称・タグ<input name="alliance_tag" maxlength="50" placeholder="例：SKG"></label><label>受入上限<input name="capacity" type="number" min="0" value="0"></label></div>
+      <label>メモ<textarea name="notes" rows="3" placeholder="管理者や利用条件など"></textarea></label>
+      <div class="dialog-actions"><button class="button button-quiet" type="button" data-close>キャンセル</button><button class="button button-primary" type="submit">登録する</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="candidate-dialog" class="dialog dialog-wide">
+    <form id="candidate-form" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">IMMIGRATION CANDIDATE</p><h2 id="candidate-dialog-title">候補者を登録</h2></div><button class="icon-button" type="button" data-close aria-label="閉じる">×</button></div>
+      <input name="id" type="hidden"><input name="period_id" type="hidden">
+      <div class="form-grid form-grid-two"><label>ゲーム内名<input name="game_name" maxlength="100" required></label><label>現在のサーバー<input name="source_server" maxlength="30" placeholder="例：3681"></label></div>
+      <div class="form-grid form-grid-three"><label>総力<input name="power" maxlength="50" placeholder="例：250M"></label><label>招待区分<select name="invite_type"><option value="special">特別招待</option><option value="normal">通常招待</option></select></label><label>消費枠数<input name="slot_count" type="number" min="1" value="1" required></label></div>
+      <div class="form-grid form-grid-two"><label>進捗<select name="status"><option value="inquiry">問い合わせ</option><option value="reviewing">確認中</option><option value="approved">受入承認</option><option value="invited">招待済</option><option value="migrated">移民済</option><option value="declined">見送り</option><option value="cancelled">取消</option></select></label><label>移民同盟（箱）<select name="box_id"><option value="">未割当</option></select></label></div>
+      <label class="checkline"><input name="slot_consumed" type="checkbox"> 招待枠を消費済みにする</label>
+      <label>メモ<textarea name="notes" rows="3" placeholder="盟主交流会での確認状況など"></textarea></label>
+      <div class="dialog-actions"><button class="button button-quiet" type="button" data-close>キャンセル</button><button class="button button-primary" type="submit">保存する</button></div>
+    </form>
+  </dialog>
+  <script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "folders": [
+    {
+      "path": ".."
+    }
+  ],
+  "settings": {
+    //下記を追加
+    "files.encoding": "utf8"
+  }
+}
