@@ -52,9 +52,9 @@ async function getUsedTotal(db, periodId, excludeId) {
 
 async function createPeriod(db, body) {
   const month = asText(body.period_month, 7);
-  const total = asInt(body.total_quota, 0, 100000);
   const special = asInt(body.special_quota, 0, 100000);
   const normal = asInt(body.normal_quota, 0, 100000);
+  const total = special !== null && normal !== null ? special + normal : null;
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || total === null || special === null || normal === null) return reply({ error: '月または枠数を確認してください' }, 400);
   const result = await db.prepare('INSERT INTO migration_periods (period_month,total_quota,special_quota,normal_quota,notes) VALUES (?,?,?,?,?)')
     .bind(month, total, special, normal, asText(body.notes, 2000)).run();
@@ -65,9 +65,9 @@ async function createPeriod(db, body) {
 async function updatePeriod(db, id, body) {
   const periodId = asInt(id, 1, 2147483647);
   const month = asText(body.period_month, 7);
-  const total = asInt(body.total_quota, 0, 100000);
   const special = asInt(body.special_quota, 0, 100000);
   const normal = asInt(body.normal_quota, 0, 100000);
+  const total = special !== null && normal !== null ? special + normal : null;
   if (periodId === null || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || total === null || special === null || normal === null) return reply({ error: '月または枠数を確認してください' }, 400);
   const usedSpecial = await getUsed(db, periodId, 'special', 0);
   const usedNormal = await getUsed(db, periodId, 'normal', 0);
@@ -108,7 +108,7 @@ async function createCandidate(db, body) {
   const consumed = body.slot_consumed ? 1 : 0;
   const status = asText(body.status || 'inquiry', 20);
   if (periodId === null || !name || !inviteTypes.has(inviteType) || slotCount === null || (body.box_id && boxId === null) || !statuses.has(status)) return reply({ error: '候補者の入力内容を確認してください' }, 400);
-  const period = await db.prepare('SELECT * FROM migration_periods WHERE id=?').bind(periodId).first();
+  const period = await db.prepare('SELECT id,special_quota,normal_quota,special_quota+normal_quota AS total_quota FROM migration_periods WHERE id=?').bind(periodId).first();
   if (!period) return reply({ error: '選択した移民フェーズが見つかりません' }, 404);
   const boxError = await checkBoxCapacity(db, boxId, 0, status);
   if (boxError) return reply({ error: boxError.message }, boxError.status);
@@ -136,7 +136,7 @@ async function updateCandidate(db, id, body) {
   if (candidateId === null || periodId === null || !name || !inviteTypes.has(inviteType) || slotCount === null || (body.box_id && boxId === null) || !statuses.has(status)) return reply({ error: '候補者の入力内容を確認してください' }, 400);
   const existing = await db.prepare('SELECT id FROM migration_candidates WHERE id=?').bind(candidateId).first();
   if (!existing) return reply({ error: '候補者が見つかりません' }, 404);
-  const period = await db.prepare('SELECT * FROM migration_periods WHERE id=?').bind(periodId).first();
+  const period = await db.prepare('SELECT id,special_quota,normal_quota,special_quota+normal_quota AS total_quota FROM migration_periods WHERE id=?').bind(periodId).first();
   if (!period) return reply({ error: '選択した移民フェーズが見つかりません' }, 404);
   const boxError = await checkBoxCapacity(db, boxId, candidateId, status);
   if (boxError) return reply({ error: boxError.message }, boxError.status);

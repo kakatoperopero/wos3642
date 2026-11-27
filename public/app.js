@@ -52,7 +52,7 @@ function renderMetrics() {
   const normalLeft = Math.max(0, Number(period.normal_quota) - Number(period.used_normal || 0));
   const totalLeft = Math.max(0, Number(period.total_quota) - totalUsed);
   const metrics = [
-    ['総枠', totalLeft, '/' + period.total_quota + ' 枠', totalUsed + ' 枠消費済', 'accent'],
+    ['招待総枠数', totalLeft, '/' + period.total_quota + ' 枠', totalUsed + ' 枠消費済', 'accent'],
     ['特別招待', specialLeft, '/' + period.special_quota + ' 枠', Number(period.used_special || 0) + ' 枠消費済', ''],
     ['通常招待', normalLeft, '/' + period.normal_quota + ' 枠', Number(period.used_normal || 0) + ' 枠消費済', '']
   ];
@@ -119,7 +119,7 @@ function renderPeriods() {
   const head = document.createElement('div'); head.className = 'view-head';
   const title = document.createElement('div'); title.innerHTML = '<h2>フェーズ一覧</h2><p>月ごとの枠数と消費状況</p>'; head.append(title); root.append(head);
   const wrap = document.createElement('div'); wrap.className = 'table-wrap'; const table = document.createElement('table'); const thead = document.createElement('thead');
-  thead.innerHTML = '<tr><th>対象月</th><th>総枠</th><th>特別招待</th><th>通常招待</th><th>メモ</th><th></th></tr>';
+  thead.innerHTML = '<tr><th>対象月</th><th>招待総枠数</th><th>特別招待</th><th>通常招待</th><th>メモ</th><th></th></tr>';
   const tbody = document.createElement('tbody');
   state.periods.forEach(function (period) {
     const row = document.createElement('tr');
@@ -141,7 +141,10 @@ function renderTabs() {
 
 async function refresh() {
   const data = await api('bootstrap');
-  state.periods = data.periods; state.boxes = data.boxes; state.candidates = data.candidates; render();
+  state.periods = data.periods.map(function (period) {
+    return Object.assign({}, period, { total_quota: Number(period.special_quota || 0) + Number(period.normal_quota || 0) });
+  });
+  state.boxes = data.boxes; state.candidates = data.candidates; render();
 }
 
 function readForm(form) { return Object.fromEntries(new FormData(form).entries()); }
@@ -153,12 +156,16 @@ function openPeriod(period) {
   $('#period-dialog-title').textContent = period ? '移民枠を編集' : '移民フェーズを追加';
   if (period) {
     form.elements.period_month.value = period.period_month;
-    form.elements.total_quota.value = period.total_quota;
     form.elements.special_quota.value = period.special_quota;
     form.elements.normal_quota.value = period.normal_quota;
     form.elements.notes.value = period.notes || '';
   }
+  updateInvitationTotal(form);
   $('#period-dialog').showModal();
+}
+
+function updateInvitationTotal(form) {
+  form.elements.total_quota.value = Number(form.elements.special_quota.value || 0) + Number(form.elements.normal_quota.value || 0);
 }
 
 function openCandidate(candidate) {
@@ -188,10 +195,15 @@ $$('[data-close]').forEach(function (button) { button.addEventListener('click', 
 
 $('#period-form').addEventListener('submit', async function (event) {
   event.preventDefault(); const form = event.currentTarget; const data = readForm(form); const id = data.id; delete data.id;
+  data.total_quota = Number(data.special_quota || 0) + Number(data.normal_quota || 0);
   try {
     const result = await api(id ? 'periods/' + id : 'periods', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(data) });
     form.closest('dialog').close(); await refresh(); if (result.id) state.activePeriod = String(result.id); render(); showNotice(id ? '移民枠を更新しました' : '移民フェーズを登録しました', true);
   } catch (error) { showNotice(error.message); }
+});
+
+['special_quota', 'normal_quota'].forEach(function (name) {
+  $('#period-form').elements[name].addEventListener('input', function () { updateInvitationTotal($('#period-form')); });
 });
 
 $('#box-form').addEventListener('submit', async function (event) {

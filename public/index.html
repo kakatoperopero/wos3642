@@ -45,7 +45,8 @@
       <div class="dialog-head"><div><p class="eyebrow">MIGRATION PHASE</p><h2 id="period-dialog-title">移民フェーズを追加</h2></div><button class="icon-button" type="button" data-close aria-label="閉じる">×</button></div>
       <input name="id" type="hidden">
       <label>対象月<input name="period_month" type="month" required></label>
-      <div class="form-grid"><label>総枠<input name="total_quota" type="number" min="0" value="0" required></label><label>特別招待枠<input name="special_quota" type="number" min="0" value="0" required></label><label>通常招待枠<input name="normal_quota" type="number" min="0" value="0" required></label></div>
+      <div class="form-grid"><label>招待総枠数<input name="total_quota" type="number" min="0" value="0" readonly required></label><label>特別招待枠<input name="special_quota" type="number" min="0" value="0" required></label><label>通常招待枠<input name="normal_quota" type="number" min="0" value="0" required></label></div>
+      <small class="form-hint">特別招待枠＋通常招待枠の合計です（受け入れ可能人数55人とは別枠）</small>
       <label>メモ<textarea name="notes" rows="3" placeholder="フェーズ日程・運用メモなど"></textarea></label>
       <div class="dialog-actions"><button class="button button-quiet" type="button" data-close>キャンセル</button><button class="button button-primary" type="submit">保存する</button></div>
     </form>
